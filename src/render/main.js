@@ -13,7 +13,8 @@ export function exportAsDataUrl() {
     const idx = layers.length - 1 - ii;
     const layer = layers[idx];
     const pos = layer.getRelativePosition();
-    const canvas = layer.toCanvas();
+    if (!layer.bounds.w || !layer.bounds.h) continue;
+    const canvas = layer.toCanvasBuffer().canvas;
     buffer.drawImage(
       canvas,
       0, 0,
