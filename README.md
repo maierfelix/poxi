@@ -45,3 +45,28 @@ Code related pull requests are very welcome, but please make sure they match the
 
 ### License
 [BSD-2](https://github.com/maierfelix/poxi/blob/master/LICENSE)
+
+### Optional raster generator
+
+A browser host can define `window.generateRaster` before loading the bundle
+to enable **Generate image**. Return a Promise resolving to a PNG, JPEG or
+WebP Blob, or null on cancellation. No canvas or credentials are passed.
+The image is centered on the current layer and scaled down to fit 256 × 256
+pixels. The same layer must be selected, visible and unlocked when the result arrives.
+
+For an offline check, put this before the bundle script. Click Generate image,
+verify the blue square appears, then undo and redo. Remove the script and
+reload to check the default toolbar.
+
+```html
+<script>
+window.generateRaster = () => new Promise(resolve => {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 32;
+  const ctx = tile.getContext("2d");
+  ctx.fillStyle = "blue";
+  ctx.fillRect(0, 0, 32, 32);
+  tile.toBlob(resolve);
+});
+</script>
+```

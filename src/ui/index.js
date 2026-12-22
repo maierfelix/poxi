@@ -344,6 +344,55 @@ export function setupUi() {
     this.redo();
   };
 
+  if (typeof window.generateRaster === "function") {
+    const generate = document.createElement("button");
+    generate.type = "button";
+    generate.textContent = "Generate image";
+    generate.title = "Insert a generated image on the current layer";
+    download.parentNode.insertAdjacentElement("afterend", generate);
+    generate.onclick = () => {
+      const layer = this.getCurrentLayer();
+      if (!layer || generate.disabled) return;
+      if (layer.locked || !layer.visible || this.isInActiveState()) {
+        window.alert("Finish drawing and select a visible, unlocked layer.");
+        return;
+      }
+      generate.disabled = true;
+      Promise.resolve().then(() => window.generateRaster()).then(blob => {
+        if (blob == null) return;
+        if (!(blob instanceof Blob) || !/^image\/(png|jpeg|webp)$/.test(blob.type)) {
+          throw new Error("Unsupported image");
+        }
+        return createImageBitmap(blob).then(image => {
+          try {
+            if (layer !== this.getCurrentLayer() || layer.locked || !layer.visible || this.isInActiveState()) {
+              window.alert("Layer unavailable. Image was not inserted.");
+              return;
+            }
+            // Limit the pixel batch to a practical sprite size.
+            const scale = Math.min(1, 256 / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const center = this.getRelativeTileOffset(this.view.width / 2, this.view.height / 2);
+            this.insertImage(ctx,
+              Math.floor(center.x - canvas.width / 2),
+              Math.floor(center.y - canvas.height / 2)
+            );
+          } finally {
+            image.close();
+          }
+        });
+      }).catch(() => {
+        window.alert("Could not import the generated image.");
+      }).then(() => {
+        generate.disabled = false;
+      });
+    };
+  }
+
   download.onclick = (e) => {
     const link = document.createElement("a");
     const data = this.exportAsDataUrl();
